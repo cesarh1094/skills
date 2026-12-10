@@ -11,8 +11,8 @@ You are the **orchestrator** of a confidence loop. Reviewers find and score. You
 Read overrides from the user's words; speech-to-text garbles are common ("fable five four one" = fable 5.1, "gpc"/"soul" = gpt/sol).
 
 - **Reviewers**: lowercase names, used in every file name.
-  - `fable` = `claude-fable-5-1`, effort high.
-  - `gpt` (also "codex") = `gpt-6.1-sol`, reasoning high, fast mode.
+  - `fable` = `claude-fable-5-2`, effort high.
+  - `gpt` (also "codex") = `gpt-6.2-sol`, reasoning high, fast mode.
   - `opus` = `claude-opus-5-5`, effort high.
 
   The effort the user names wins ("opus medium"). One named reviewer means one runs. Extra reviewers get their own report files.
