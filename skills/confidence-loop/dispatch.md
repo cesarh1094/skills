@@ -30,9 +30,9 @@ Plan targets: replace the worktree sentence with "Source snapshots: `<loop dir>/
    - `mode: "async"`
    - `title: "<target> r<N> <reviewer>"`
 3. Set `target` per reviewer:
-   - fable: `{providerInstanceId: "claudeAgent", model: "claude-fable-5-1", options: {effort: "high"}}`
+   - fable: `{providerInstanceId: "claudeAgent", model: "claude-fable-5-2", options: {effort: "high"}}`
    - opus: `{providerInstanceId: "claudeAgent", model: "claude-opus-5-5", options: {effort: "high"}}`
-   - gpt: `{providerInstanceId: "codex", model: "gpt-6.1-sol", options: {reasoningEffort: "high", serviceTier: "priority"}}`. `priority` is fast mode.
+   - gpt: `{providerInstanceId: "codex", model: "gpt-6.2-sol", options: {reasoningEffort: "high", serviceTier: "priority"}}`. `priority` is fast mode.
 4. Wait the way each result's `next` field says.
 5. If a report file is missing, save the child's final message as the report.
 
@@ -44,12 +44,12 @@ Run the commands in the background, then wait on all of them. Put each task text
 
 ```sh
 # gpt
-codex exec --enable fast_mode -m gpt-6.1-sol -c model_reasoning_effort=high -c 'mcp_servers={}' \
+codex exec --enable fast_mode -m gpt-6.2-sol -c model_reasoning_effort=high -c 'mcp_servers={}' \
   -s danger-full-access --skip-git-repo-check --ephemeral \
   -C <wt-gpt> --add-dir <loop dir> -o <loop dir>/rev-rN-gpt.last.md "$TASK"
 
 # fable (opus: --model claude-opus-5-5)
-cd <wt-fable> && claude -p --model claude-fable-5-1 --effort high --dangerously-skip-permissions \
+cd <wt-fable> && claude -p --model claude-fable-5-2 --effort high --dangerously-skip-permissions \
   --add-dir <loop dir> "$TASK" > <loop dir>/rev-rN-fable.last.md
 ```
 
@@ -77,8 +77,8 @@ You drive Boat yourself with the `boat` skill. Sub-agents can't invoke it.
   - Stacks: still one worktree per reviewer, not one per PR.
   - Each round, move them with `checkout --detach <new sha>`.
 - **Harness and model** for each reviewer:
-  - fable: harness `claude`, model `claude-fable-5-1`
-  - gpt: harness `codex`, model `gpt-6.1-sol`
+  - fable: harness `claude`, model `claude-fable-5-2`
+  - gpt: harness `codex`, model `gpt-6.2-sol`
 
   Always set effort high and fast mode explicitly (check `boat prompt --help`), because the harness defaults are low.
 - **CI parity.** Match the `.github/workflows` toolchain before round 1: runtimes, DB service, and pinned tools such as `bun@x.y.z`. Put the versions used in the brief.
