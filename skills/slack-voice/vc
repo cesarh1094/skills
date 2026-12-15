@@ -1,0 +1,12 @@
+#!/bin/sh
+# Builds the Go cache binary into the data dir on first run or after a source change, then runs it.
+set -e
+DIR="$(cd "$(dirname "$0")" && pwd)"
+DATA="${SLACK_VOICE_HOME:-$HOME/.local/share/slack-voice}"
+BIN="$DATA/bin/vc"
+if [ ! -x "$BIN" ] || [ -n "$(find "$DIR/src" -type f -newer "$BIN" 2>/dev/null | head -n 1)" ]; then
+  command -v go >/dev/null 2>&1 || { echo "vc: Go is required to build (https://go.dev/dl)" >&2; exit 1; }
+  mkdir -p "$DATA/bin"
+  (cd "$DIR/src" && go build -trimpath -ldflags='-s -w' -o "$BIN" .) >&2
+fi
+exec "$BIN" "$@"
