@@ -1,70 +1,32 @@
-# Target kinds
+# Target templates
 
-What changes per kind. Read only your kind's section.
+Start with the defaults in [scoring.md](scoring.md). For each target replace the example checks below with observable outcomes, commands and required evidence. Apply repository rules and the user's scope. The same severity definitions apply to every kind.
 
 ## PR or branch
 
-- **Base check.** Run `gh pr view <n> --json baseRefName,headRefOid,mergeable,mergeStateStatus`.
-  - If the base is another open PR's branch, you are in a stack (see below).
-  - If the PR conflicts or is behind its base:
-    - rebase if push is allowed, otherwise ask once;
-    - confirm with `git diff <base head>...<new head>` that the rebase kept the base's commits.
-- **Reviewer copies.** One detached worktree per reviewer at the head: `<loop dir>/wt-<reviewer>`.
-- **Fix step.**
-  - Commit once per round in the repo's style, then move each copy: `git -C <wt> checkout --detach <sha>`.
-  - Reinstall deps if a lockfile changed.
-  - A commit hook that would reformat unrelated files: format only the changed files and say so.
-- **Base moved between rounds** (parent PR rewritten or merged, new commits on main):
-  - rebase and re-run the checks;
-  - run `git range-diff <old-base>..<old-head> <new-base>..<new-head>`;
-  - record `base moved: <old>→<new>` in the delta brief.
+- Pin the repository, base, merge base and head. For GitHub use `gh pr view <n> --json baseRefName,baseRefOid,headRefOid,mergeable,mergeStateStatus` or the host equivalent. A PR based on an open PR belongs to a stack. Verify rulesets and branch protection when evaluating merge requirements.
+- Require the specified behavior, relevant compatibility, protection of existing data and the project's verification steps. For UI work include representative viewports and proof of the changed interactions. With `--smoke`, compare base and head read-only on the final revision within the project's safety rules.
+- For authorized fixes to committed work, follow the repository's commit style. Keep unrelated changes out. Verify the actual diff after hooks and check CI on the pushed revision. Record metadata changes separately. If the user names a fixer, verify their returned work the same way.
+- When the base moves, pin both pairs of revisions. Use `git range-diff <old-base>..<old-head> <new-base>..<new-head>` and rerun affected checks. Record upstream changes separately. Resolve conflicts or retarget only within authorization. Review conflict resolutions as edits. Match any reused evidence to unchanged inputs.
 
-  If only conflict-resolution lines differ, scores carry over: say so and show the range-diff. If the parent merged, retarget with `gh pr edit <n> --base <branch>` when push is allowed.
-- **Non-code fixes.** The PR body, labels, and repo settings count as fixes only within what the user authorized. They aren't in the diff, so list each one in the delta brief with a verify command.
-- **GitHub settings claims.** When checking one, look at both branch protection and rulesets.
+## PR stack
 
-## Stack (several PRs)
+List each PR bottom to top with its own target ID, base, head and criteria. For every PR prove it can ship with its predecessors alone. Count a defect introduced within the stack on each head where it remains. Review added PRs under an explicitly revised baseline. Preserve the original history.
 
-- **List the stack.** Every PR bottom→top, with its head SHA and base.
-  - One reviewer per model reviews the whole stack.
-  - It returns one `### CONFIDENCE #<n>: <0-100>` line per PR.
-  - Report every PR every round, with the SHA it was last scored at.
-- **CI on upper PRs.** Check whether CI runs on PRs that don't target the integration branch (`on.pull_request.branches`). If it doesn't:
-  - record in the Goal that this is not a defect of the PR;
-  - offer a throwaway draft PR from the stack top into the base, titled "do not merge";
-  - give it any required labels, close it afterwards, and mention preview-env side effects.
-- **Fix step.**
-  - Commit each fix on the PR it belongs to.
-  - Restack the PRs above with `git rebase --onto`, and prove they are unchanged with `git range-diff`.
-  - If push is allowed, push with `--force-with-lease=<branch>:<expected sha>`.
-  - Move each copy to the new top.
-- **New PRs.** A PR added to the stack later gets its own scored round. No PR is skipped for looking small.
+Check whether CI runs on each base branch. If a required job never runs on an upper PR, mark its evidence missing. A temporary draft PR can trigger CI only with authorization. Explain preview side effects and close only the draft created for this check.
+
+Fix the earliest affected PR within scope. Restack dependents with `git rebase --onto` when authorized. Verify each replay with `git range-diff` and recheck the base chain. For authorized rewritten pushes use `--force-with-lease=<ref>:<expected-sha>`. Record the new head and results for every layer.
 
 ## Uncommitted work
 
-- **Reviewer copies.** In one worktree at HEAD:
-  - apply `git diff HEAD --binary`;
-  - copy the untracked files from `git ls-files --others --exclude-standard`;
-  - inside the copy only, run `git add -A && git commit -qm "confidence-loop snapshot rN" --no-verify`.
-
-  That snapshot SHA is the brief's head; detach the other copies to it. Reviewers' `git checkout -- . && git clean -fd` then restores the work, not HEAD.
-- **Fix step.** Leave fixes uncommitted in the user's checkout. Rebuild the snapshot in one copy (check out HEAD, clean, re-apply, commit), then detach the others to it.
+Capture HEAD, the staged and unstaged diff and intended untracked files. Exclude credentials and unrelated files. Use a disposable snapshot with a content hash or temporary commit. Confirm all reviewers see the same content. Leave user changes and the index intact. Apply approved fixes as uncommitted edits and create a new snapshot for review.
 
 ## Prototype
 
-Use the PR or uncommitted rules for the files.
+Use the corresponding code or document workflow. Pin the question, representative input, observable success condition and limits. Require a repeatable demonstration. Record production hardening separately unless part of the goal.
 
-- **Confidence** means it proves the stated question within the known limits it lists. It doesn't mean merge-ready.
-- **Out of scope.** Production-hardening asks are OUT OF SCOPE.
+## Plan, document or diagram
 
-## Plan, doc, or diagram
+Pin the source of truth, including repository revisions, inputs and generated artifacts. Give reviewers read-only snapshots. Require traceable claims, complete dependencies, consistent scope and executable next steps for plans. For diagrams require correct relationships and agreement between source and render. A reversed dependency that makes the plan impossible is major. An optional phrasing change is advisory.
 
-- **Pin the source.** The code the plan describes is pinned as repo + branch(es) + full SHA each, using remote branches, not the local checkout. Name which one is the source of truth.
-- **Snapshots.** Make one read-only snapshot per source branch: `git worktree add --detach <loop dir>/src-<branch> <sha>`. Both reviewers share it, and there are no per-reviewer copies. Reviewers write only their report.
-- **Versioning.** Every fix round saves `<name>-v<N>.<ext>`. Never overwrite or delete old versions. Add a `## Change log` line per version in the plan.
-- **Fix step.**
-  - Save v<N+1> and regenerate any derived files (diagram render, inventories).
-  - Open the render and check it matches its source text.
-  - Done when the files exist, the render matches, and the generator and spike checks pass.
-- **Checks** are the generator, spike, and inventory commands behind the plan's claims.
-- **Ceiling.** Tell the user at the start that docs usually top out around 90-94, and that the rest needs real work. When stopping on that, list the exact work.
+Save each version and the source diff locally. Regenerate derived files, inspect visual output and repeat the agreed source comparisons, inventories or feasibility checks. Report exactly what the artifact establishes.
